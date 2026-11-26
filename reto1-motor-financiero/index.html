@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tu hucha sin fisuras</title>
+    <style>
+      /* Estilo general de la página en tonos claros azules y grises */
+      body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f6f9;
+        color: #2c3e50;
+        max-width: 700px;
+        margin: 0 auto;
+        /* centra el contenido */
+        padding: 20px;
+      }
+
+      h1 {
+        color: #2c5282;
+      }
+
+      /* Las tres cajas blancas (formulario, resultado e historial) */
+      form,
+      #resultado,
+      #historial {
+        background-color: #ffffff;
+        border: 1px solid #d0d7e1;
+        border-radius: 8px;
+        padding: 15px;
+        margin-bottom: 20px;
+      }
+
+      /* Cada etiqueta en su línea y los campos a todo el ancho */
+      label {
+        display: block;
+        margin-top: 10px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 6px;
+        margin-top: 4px;
+        box-sizing: border-box;
+      }
+
+      button {
+        margin-top: 15px;
+        padding: 8px 15px;
+        background-color: #2c5282;
+        color: #ffffff;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background-color: #1e3a5f;
+      }
+
+      /* Desplegables de la ayuda */
+    details { 
+      margin-top: 10px; 
+      border-bottom: 1px solid #d0d7e1; 
+      padding-bottom: 8px; 
+    }
+    summary { 
+      cursor: pointer; 
+      font-weight: bold; 
+      color: #2c5282; 
+    }
+
+      /* Clase que pongo desde JS cuando hay un error */
+      .error {
+        color: #a61b1b;
+      }
+    </style>
+  </head>
+
+  <body>
+    <header>
+      <h1>Tu hucha sin fisuras</h1>
+      <p>Calcula cuánto puede crecer tu dinero. Todo se calcula en tu navegador.</p>
+    </header>
+
+    <main>
+      <!-- Formulario, el usuario elige el cálculo y mete 3 datos -->
+      <form id="formulario">
+        <label for="tipo">Tipo de cálculo</label>
+        <select id="tipo">
+          <option value="simple">Interés simple</option>
+          <option value="compuesto">Interés compuesto</option>
+          <option value="prestamo">Cuota mensual de un préstamo</option>
+          <option value="rentabilidad">Rentabilidad de una inversión</option>
+        </select>
+
+        <!-- Las etiquetas 1 y 2 tienen id porque su texto cambia desde JS -->
+        <label for="dato1" id="etiqueta1">Capital inicial (€)</label>
+        <input type="text" id="dato1" required>
+
+        <label for="dato2" id="etiqueta2">Interés anual (%)</label>
+        <input type="text" id="dato2" required>
+
+        <label for="dato3">Años</label>
+        <input type="text" id="dato3" required>
+
+        <button type="submit">Calcular</button>
+      </form>
+
+      <section id="resultado">
+        <h2>Resultado</h2>
+        <p id="textoResultado">Rellena los datos y pulsa Calcular.</p>
+      </section>
+
+      <!-- Aquí se van añadiendo los cálculos que hago -->
+      <section id="historial">
+        <h2>Historial de cálculos</h2>
+        <ul id="listaHistorial"></ul>
+        <p id="resumen"></p>
+        <button type="button" id="borrar">Borrar historial</button>
+      </section>
+
+      <!-- Explicación de cada cálculo. details y summary hacen el desplegable sin JS -->
+      <section id="ayuda">
+        <h2>¿Qué puedes calcular?</h2>
+
+        <details>
+          <summary>Interés simple</summary>
+          <p>Calcula cuánto tendrás si los intereses se calculan siempre sobre el dinero inicial, así que ganas lo mismo cada año.</p>
+          <p>Datos: capital inicial, interés anual (%) y años.<br>
+          Ejemplo: 1000 € al 5% durante 10 años = 1500 € (50 € cada año).</p>
+        </details>
+
+        <details>
+          <summary>Interés compuesto</summary>
+          <p>Los intereses de cada año se suman al capital y al año siguiente también generan intereses. Por eso da más que el simple.</p>
+          <p>Datos: capital inicial, interés anual (%) y años.<br>
+          Ejemplo: 1000 € al 5% durante 10 años = 1628,89 €.</p>
+        </details>
+
+        <details>
+          <summary>Cuota mensual de un préstamo</summary>
+          <p>Calcula cuánto pagarías al mes por un préstamo con cuotas iguales todos los meses (sistema francés, el que usan los bancos).</p>
+          <p>Datos: importe del préstamo, interés anual (%) y años.<br>
+          Ejemplo: 10.000 € al 5% a 5 años = 188,71 € al mes.</p>
+        </details>
+
+        <details>
+          <summary>Rentabilidad de una inversión</summary>
+          <p>Te dice qué porcentaje has ganado (o perdido) respecto a lo que invertiste, y la media por año.</p>
+          <p>Datos: dinero invertido, valor actual y años.<br>
+          Ejemplo: invertí 1000 € y a los 2 años tengo 1200 € = 20% de rentabilidad (10% al año de media).</p>
+        </details>
+      </section>
+    </main>
+
+    <!-- El script va al final para que el HTML ya esté cargado cuando se ejecute -->
+    <script>
+      
+      'use strict'; 
+
+      // Uso un bloque { } para que las variables no sean globales.
+      {  // Pasa el dato a número (acepta coma). Si no es un número da error.
+        const aNumero = (valor) => {
+          const texto = String(valor).trim(); // lo paso a texto y quito los espacios.
+          const numero = Number(texto.replace(',', '.')); // cambio la coma por punto y lo convierto a número
+          if (texto === '' || Number.isNaN(numero)) { // si está vacío o no es un número, lanzo un error y no sigue.
+            throw new Error(`"${valor}" no es un número válido`); 
+          }
+          return numero; // si todo va bien devuelvo el número.
+        };
+
+        const redondear = (numero) => Math.round(numero * 100) / 100; // Redondea a 2 decimales (multiplico por 100, redondeo y vuelvo a dividir)
+
+        // Interés simple= los intereses salen siempre del capital inicial.
+        const interesSimple = (capital, interes, anios) => {
+          const intereses = capital * (interes / 100) * anios; // divido entre 100 porque el 5% es 0.05
+          return redondear(capital + intereses); // devuelvo el capital más los intereses
+        };
+
+        // Interés compuesto= cada año los intereses se suman al capital.
+        const interesCompuesto = (capital, interes, anios) => {
+          return redondear(capital * (1 + interes / 100) ** anios); // ** es elevar (potencia)
+        };
+
+        // Cuota mensual de un préstamo (la cuota es siempre la misma)
+        const cuotaPrestamo = (importe, interes, anios) => {
+          const interesMensual = interes / 100 / 12; // paso el interés anual a mensual
+          const meses = anios * 12; // número total de cuotas
+          if (interesMensual === 0) { // sin intereses la fórmula dividiría entre 0
+            return redondear(importe / meses); // así que solo reparto el dinero entre los meses
+          }
+          return redondear(importe * interesMensual / (1 - (1 + interesMensual) ** -meses)); // fórmula del préstamo
+        };
+
+        // Rentabilidad en %, cuánto se gana respecto a lo que se invierte.
+        const rentabilidad = (inversion, valorFinal) => {
+          return redondear((valorFinal - inversion) / inversion * 100); // ganancia entre lo invertido, por 100
+        };
+
+        // Muestra en la consola cómo crece el dinero año a año
+        const evolucionAnual = (capital, interes, anios) => {
+          const tabla = []; // array donde guardo una fila por año.
+          for (let anio = 1; anio <= anios; anio++) { // recorre desde el año 1 hasta el último
+            tabla.push({ anio: anio, capital: interesCompuesto(capital, interes, anio) }); // añado el año y su capital
+          }
+          console.table(tabla); // se enseña como tabla en la consola
+        };
+
+        const historial = []; // aquí se guardan todos los cálculos que se hacen.
+
+        // Elige el cálculo según el tipo y lo guarda en el historial
+        const calcular = (tipo, dato1, dato2, dato3) => {
+          let resultado; // let porque le doy valor después, dentro del switch.
+          let texto;
+
+          switch (tipo) { // según lo que se haya elegido en el select.
+            case 'simple':
+              resultado = interesSimple(dato1, dato2, dato3);
+              texto = `Interés simple: ${dato1} € al ${dato2}% durante ${dato3} años = ${resultado} €`;
+              break; // sin break se ejecutaría también el siguiente case
+            case 'compuesto':
+              resultado = interesCompuesto(dato1, dato2, dato3);
+              texto = `Interés compuesto: ${dato1} € al ${dato2}% durante ${dato3} años = ${resultado} €`;
+              evolucionAnual(dato1, dato2, dato3); // además saco la tabla año a año en la consola
+              break;
+            case 'prestamo':
+              resultado = cuotaPrestamo(dato1, dato2, dato3);
+              texto = `Préstamo de ${dato1} € al ${dato2}% a ${dato3} años = ${resultado} € al mes`;
+              break;
+            case 'rentabilidad':
+              resultado = rentabilidad(dato1, dato2); // aquí dato2 es el valor actual, no el interés
+              texto = `Invertí ${dato1} € y ahora tengo ${dato2} € = ${resultado}% de rentabilidad (${redondear(resultado / dato3)}% al año de media)`;
+              break;
+            default: // si llega un tipo que no existe
+              throw new Error('Tipo de cálculo no válido');
+          }
+
+          historial.push({ tipo: tipo, texto: texto, resultado: resultado }); // se guarda el cálculo como objeto
+          return texto; // devuelvo la frase para enseñarla en la página
+        };
+
+        // Guardo en constantes los elementos del HTML que voy a usar
+        const formulario = document.getElementById('formulario');
+        const selectTipo = document.getElementById('tipo');
+        const textoResultado = document.getElementById('textoResultado');
+        const listaHistorial = document.getElementById('listaHistorial');
+        const resumen = document.getElementById('resumen');
+
+        // Pinta el historial en la lista y el resumen debajo
+        const mostrarHistorial = () => {
+          listaHistorial.innerHTML = ''; // vacío la lista para no repetir los cálculos
+          const textos = historial.map((calculo) => calculo.texto); // con map saco solo los textos
+          textos.forEach((texto) => { // por cada texto creo un elemento de la lista.
+            const elementoLista = document.createElement('li'); //creo un <li>
+            elementoLista.textContent = texto; // le pongo el texto
+            listaHistorial.appendChild(elementoLista); // y lo añado a la lista
+          });
+
+          const compuestos = historial.filter((calculo) => calculo.tipo === 'compuesto'); // me quedo solo con los compuestos
+          const totalCompuestos = compuestos.reduce((suma, calculo) => suma + calculo.resultado, 0); // sumo sus resultados empezando en 0
+          resumen.textContent = `Cálculos hechos: ${historial.length}. Total acumulado en interés compuesto: ${redondear(totalCompuestos)} €`;
+        };
+
+        // Cambio el texto de las etiquetas según el cálculo elegido
+        selectTipo.addEventListener('change', () => {
+          const etiqueta1 = document.getElementById('etiqueta1');
+          const etiqueta2 = document.getElementById('etiqueta2');
+
+          if (selectTipo.value === 'prestamo') {
+            etiqueta1.textContent = 'Importe del préstamo (€)';
+            etiqueta2.textContent = 'Interés anual (%)';
+          } else if (selectTipo.value === 'rentabilidad') {
+            etiqueta1.textContent = 'Dinero invertido (€)';
+            etiqueta2.textContent = 'Valor actual (€)';
+          } else { // interés simple o compuesto
+            etiqueta1.textContent = 'Capital inicial (€)';
+            etiqueta2.textContent = 'Interés anual (%)';
+          }
+        });
+
+        // Cuando se envía el formulario hago el cálculo
+        formulario.addEventListener('submit', (evento) => {
+          evento.preventDefault(); // para que no se recargue la página
+
+          try { // si algo falla dentro, salto al catch.
+            const dato1 = aNumero(document.getElementById('dato1').value); // .value siempre es texto, por eso lo convierto
+            const dato2 = aNumero(document.getElementById('dato2').value);
+            const dato3 = aNumero(document.getElementById('dato3').value);
+
+            // El primer dato y los años tienen que ser mayores que 0 y el segundo no puede ser negativo
+            if (dato1 <= 0 || dato3 <= 0 || dato2 < 0) {
+              throw new Error('El importe y los años tienen que ser mayores que 0, y el segundo dato no puede ser negativo');
+            }
+
+            textoResultado.textContent = calcular(selectTipo.value, dato1, dato2, dato3); // enseño el resultado
+            textoResultado.classList.remove('error'); // quito el rojo por si antes hubo un error
+            mostrarHistorial(); // actualizo el historial.
+          } catch (error) {
+            textoResultado.textContent = error.message; // enseño el mensaje del error en la página
+            textoResultado.classList.add('error'); // y lo pongo en rojo
+            console.error(error); // también lo saco en la consola.
+          }
+        });
+
+        // Botón para vaciar el historial
+        document.getElementById('borrar').addEventListener('click', () => {
+          historial.length = 0; // así vacío el array (aunque sea const se puede cambiar su contenido)
+          mostrarHistorial(); // vuelvo a pintar la lista, ahora vacía
+          textoResultado.textContent = 'Historial borrado.';
+        });
+
+        // Pruebas en consola.
+        // console.assert solo muestra el mensaje si la condición es falsa
+        console.assert(aNumero('10,5') === 10.5, 'Fallo en aNumero');
+        console.assert(interesSimple(1000, 5, 10) === 1500, 'Fallo en interés simple');
+        console.assert(interesCompuesto(1000, 5, 10) === 1628.89, 'Fallo en interés compuesto');
+        console.assert(rentabilidad(1000, 1200) === 20, 'Fallo en rentabilidad');
+        console.assert(cuotaPrestamo(10000, 5, 5) === 188.71, 'Fallo en cuota del préstamo');
+        console.log('Pruebas terminadas. Si no sale ningún error, todo va bien.');
+      }
+    </script>
+  </body>
+
+</html>
