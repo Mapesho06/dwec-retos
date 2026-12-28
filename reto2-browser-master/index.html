@@ -193,7 +193,7 @@
         <script>
             // Todo va dentro de un bloque { } para no crear variables globales
             {
-                // ===== PASO 2: VENTANAS DE AYUDA =====
+                // 2º Paso: Ventanas de Ayuda
 
                 // Aqui guardo las ventanas que abro, para poder cerrarlas luego
                 const ventanasAbiertas = [];
@@ -241,7 +241,7 @@
                 document.getElementById('btn-cerrar-ventanas').addEventListener('click', cerrarVentanas);
 
 
-                // ===== PASO 3: CAMBIAR LA APARIENCIA =====
+                // 3º Paso: Cambiar la apariencia
 
                 // Campos del formulario de apariencia
                 const campoFondo = document.getElementById('color-fondo');
@@ -303,7 +303,7 @@
                 });
 
 
-                // ===== PASO 4: COOKIES =====
+                // 4º Paso: Cookies
 
                 // Guarda una cookie que dura los dias indicados
                 function guardarCookie(nombre, valor, dias) {
@@ -336,7 +336,7 @@
                 const errorNombre = document.getElementById('error-nombre');
                 const saludo = document.getElementById('saludo');
 
-                // Solo letras (con tildes y enie) y espacios, de 2 a 30 caracteres
+                // Solo letras (con tildes y eñe) y espacios, de 2 a 30 caracteres
                 const patronNombre = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]{2,30}$/;
 
                 // Si vuelve (el nombre venia de la cookie) le digo "de nuevo"
