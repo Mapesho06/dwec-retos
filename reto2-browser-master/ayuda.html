@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Ayuda - Consola de Administracion</title>
+
+        <style>
+            body {
+                margin: 0;
+                padding: 1rem 1.25rem;
+                background-color: #f4f7fb;
+                color: #1f2a37;
+                font-family: Arial, Helvetica, sans-serif;
+                line-height: 1.5;
+            }
+
+            h1 {
+                margin-top: 0;
+                font-size: 1.3rem;
+                color: #2f5d8a;
+            }
+
+            label {
+                display: block;
+                font-weight: bold;
+                margin-top: 0.75rem;
+            }
+
+            textarea {
+                width: 100%;
+                box-sizing: border-box;
+                font: inherit;
+            }
+
+            button {
+                font: inherit;
+                background-color: #2f5d8a;
+                color: #ffffff;
+                border: none;
+                border-radius: 6px;
+                padding: 0.4rem 0.9rem;
+                margin-top: 0.5rem;
+                margin-right: 0.5rem;
+                cursor: pointer;
+            }
+
+            button:hover,
+            button:focus-visible {
+                opacity: 0.85;
+                outline: 2px solid #1f2a37;
+                outline-offset: 2px;
+            }
+
+            .boton-secundario {
+                background-color: #6b7a8c;
+            }
+
+            .pequeno {
+                font-size: 0.85rem;
+                color: #4b5866;
+            }
+        </style>
+    </head>
+
+    <body>
+
+        <h1 id="titulo">Ayuda</h1>
+        <p id="saludo"></p>
+        <p id="texto-ayuda"></p>
+
+        <!-- Mensaje que se envia a la consola (la ventana que abrio esta) -->
+        <label for="mensaje">Mensaje para la consola</label>
+        <textarea id="mensaje" rows="2" placeholder="Escribe algo..."></textarea>
+
+        <p>
+            <button type="button" id="btn-enviar">Enviar a la consola</button>
+            <button type="button" id="btn-cerrar" class="boton-secundario">Cerrar</button>
+        </p>
+
+        <p class="pequeno" id="info-ventana"></p>
+
+        <script>
+            {
+                // Textos de cada ayuda
+                const ayudas = {
+                    usuario: {
+                        titulo: 'Ayuda de usuario',
+                        texto: 'Escribe tu nombre y pulsa Guardar. Se guardara en una cookie y te saludare al volver.'
+                    },
+                    apariencia: {
+                        titulo: 'Ayuda de apariencia',
+                        texto: 'Elige colores, fuente y tamano. La consola cambia al momento y recuerda tu eleccion.'
+                    }
+                };
+
+                // Leo el tema de la URL (ayuda.html?tema=usuario)
+                const parametros = new URLSearchParams(window.location.search);
+                const tema = parametros.get('tema');
+
+                // Si el tema no existe, uso el de usuario
+                const ayuda = ayudas[tema] || ayudas.usuario;
+
+                document.getElementById('titulo').textContent = ayuda.titulo;
+                document.getElementById('texto-ayuda').textContent = ayuda.texto;
+                document.title = ayuda.titulo;
+
+                // Muestro el tamano real de esta ventana
+                document.getElementById('info-ventana').textContent =
+                    `Esta ventana mide ${window.innerWidth} x ${window.innerHeight} px.`;
+
+                // Comprueba que la consola sigue abierta
+                // window.opener es la ventana que abrio esta (la consola)
+                const hayConsola = () => window.opener !== null && !window.opener.closed;
+
+                // Si hay consola, leo el nombre que esta escrito en ella para saludar
+                if (hayConsola()) {
+                    const nombre = window.opener.document.getElementById('nombre').value.trim();
+                    document.getElementById('saludo').textContent = `Hola, ${nombre || 'visitante'}.`;
+                } else {
+                    document.getElementById('saludo').textContent = 'No encuentro la consola. Abre esta ayuda desde ella.';
+                }
+
+                // Envia el mensaje escrito a la lista de la consola
+                const enviarMensaje = () => {
+                    const campo = document.getElementById('mensaje');
+                    const texto = campo.value.trim();
+
+                    if (texto === '') {
+                        campo.focus();
+                        return;
+                    }
+
+                    if (!hayConsola()) {
+                        alert('La consola esta cerrada.');
+                        return;
+                    }
+
+                    // Uso el document de la consola para crear y meter el mensaje
+                    const documentoConsola = window.opener.document;
+                    const lista = documentoConsola.getElementById('lista-mensajes');
+
+                    // Si estaba el texto de "no hay mensajes", lo quito
+                    const vacio = lista.querySelector('.vacio');
+                    if (vacio) {
+                        vacio.remove();
+                    }
+
+                    const hora = new Date().toLocaleTimeString('es-ES');
+                    const elemento = documentoConsola.createElement('li');
+                    elemento.textContent = `[${hora}] ${ayuda.titulo}: ${texto}`;
+                    lista.append(elemento);
+
+                    campo.value = '';
+                };
+
+                document.getElementById('btn-enviar').addEventListener('click', enviarMensaje);
+
+                // window.close() cierra esta ventana (funciona porque la abrio un script)
+                document.getElementById('btn-cerrar').addEventListener('click', () => window.close());
+            }
+        </script>
+
+    </body>
+
+</html>

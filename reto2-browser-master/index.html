@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="es">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Consola de Administracion - Browser Master</title>
+
+        <style>
+            /* Variables: JS cambiara estas para personalizar la pagina */
+            :root {
+                --color-fondo: #f4f7fb;
+                --color-texto: #1f2a37;
+                --color-principal: #2f5d8a;
+                --fuente: Arial, Helvetica, sans-serif;
+                --tamano-letra: 16px;
+            }
+
+            body {
+                margin: 0;
+                background-color: var(--color-fondo);
+                color: var(--color-texto);
+                font-family: var(--fuente);
+                font-size: var(--tamano-letra);
+                line-height: 1.5;
+            }
+
+            header {
+                background-color: var(--color-principal);
+                color: #ffffff;
+                padding: 1rem 2rem;
+            }
+
+            header h1 {
+                margin: 0;
+                font-size: 1.6rem;
+            }
+
+            main {
+                max-width: 900px;
+                margin: 0 auto;
+                padding: 1.5rem;
+                display: grid;
+                gap: 1.5rem;
+            }
+
+            /* Cada bloque de la consola es una tarjeta */
+            section {
+                background-color: #ffffff;
+                border: 1px solid #d5dde8;
+                border-radius: 8px;
+                padding: 1rem 1.5rem;
+            }
+
+            section h2 {
+                margin-top: 0;
+                font-size: 1.2rem;
+                color: var(--color-principal);
+            }
+
+            label {
+                display: block;
+                margin-top: 0.75rem;
+                font-weight: bold;
+            }
+
+            input,
+            select,
+            button {
+                font: inherit;
+                margin-top: 0.25rem;
+            }
+
+            button {
+                background-color: var(--color-principal);
+                color: #ffffff;
+                border: none;
+                border-radius: 6px;
+                padding: 0.5rem 1rem;
+                margin-right: 0.5rem;
+                cursor: pointer;
+            }
+
+            button:hover,
+            button:focus-visible {
+                opacity: 0.85;
+                outline: 2px solid var(--color-texto);
+                outline-offset: 2px;
+            }
+
+            .boton-secundario {
+                background-color: #6b7a8c;
+            }
+
+            /* Mensaje de error del formulario */
+            .error {
+                color: #b3261e;
+                font-weight: bold;
+                min-height: 1.5em;
+            }
+
+            #lista-mensajes {
+                padding-left: 1.2rem;
+            }
+
+            /* En pantallas anchas las tarjetas van en dos columnas */
+            @media (min-width: 768px) {
+                main {
+                    grid-template-columns: 1fr 1fr;
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+
+        <header>
+            <h1>Consola de Administracion</h1>
+            <p id="saludo">Hola, visitante</p>
+        </header>
+
+        <main>
+
+            <!-- 1. Usuario: el nombre se guardara en una cookie -->
+            <section>
+                <h2>Usuario</h2>
+                <form id="form-usuario">
+                    <label for="nombre">Tu nombre</label>
+                    <input type="text" id="nombre" placeholder="Escribe tu nombre" aria-describedby="error-nombre">
+                    <!-- Aqui sale el error si el nombre no es valido -->
+                    <p id="error-nombre" class="error" aria-live="polite"></p>
+                    <p>
+                        <button type="submit">Guardar nombre</button>
+                        <button type="button" id="btn-olvidar" class="boton-secundario">Olvidarme</button>
+                    </p>
+                </form>
+            </section>
+
+            <!-- 2. Apariencia: colores y fuente que el usuario puede cambiar -->
+            <section>
+                <h2>Apariencia</h2>
+
+                <label for="color-fondo">Color de fondo</label>
+                <input type="color" id="color-fondo" value="#f4f7fb">
+
+                <label for="color-texto">Color del texto</label>
+                <input type="color" id="color-texto" value="#1f2a37">
+
+                <label for="fuente">Fuente</label>
+                <select id="fuente">
+                    <option value="Arial, Helvetica, sans-serif">Arial</option>
+                    <option value="Georgia, serif">Georgia</option>
+                    <option value="Verdana, sans-serif">Verdana</option>
+                    <option value="'Courier New', monospace">Courier New</option>
+                </select>
+
+                <label for="tamano">Tamano de letra</label>
+                <select id="tamano">
+                    <option value="14px">Pequena</option>
+                    <option value="16px" selected>Normal</option>
+                    <option value="19px">Grande</option>
+                </select>
+
+                <p>
+                    <button type="button" id="btn-restablecer" class="boton-secundario">Restablecer</button>
+                </p>
+            </section>
+
+            <!-- 3. Ventanas de ayuda: se abren con window.open -->
+            <section>
+                <h2>Ventanas de ayuda</h2>
+                <p>Abre una ayuda en una ventana pequena. Desde ella puedes mandar mensajes a esta consola.</p>
+                <p>
+                    <button type="button" id="btn-ayuda-usuario">Ayuda de usuario</button>
+                    <button type="button" id="btn-ayuda-apariencia">Ayuda de apariencia</button>
+                </p>
+                <p>
+                    <button type="button" id="btn-cerrar-ventanas" class="boton-secundario">Cerrar ventanas</button>
+                </p>
+            </section>
+
+            <!-- 4. Mensajes que llegan desde las ventanas de ayuda -->
+            <section>
+                <h2>Mensajes recibidos</h2>
+                <!-- aria-live avisa al lector de pantalla cuando llega un mensaje nuevo -->
+                <ul id="lista-mensajes" aria-live="polite">
+                    <li class="vacio">Todavia no hay mensajes.</li>
+                </ul>
+            </section>
+
+        </main>
+
+        <script>
+            // Todo va dentro de un bloque { } para no crear variables globales
+            {
+                // ===== PASO 2: VENTANAS DE AYUDA =====
+
+                // Aqui guardo las ventanas que abro, para poder cerrarlas luego
+                const ventanasAbiertas = [];
+
+                // Abre una ventana de ayuda de tamano fijo
+                const abrirAyuda = (tema) => {
+                    // Tamano y posicion de la ventana (en pixeles)
+                    const opciones = 'width=420,height=380,left=150,top=120';
+
+                    // window.open(direccion, nombre, opciones) devuelve la ventana nueva
+                    // El tema va en la URL (?tema=...) para que la ayuda sepa que mostrar
+                    const ventana = window.open(`ayuda.html?tema=${tema}`, `ayuda-${tema}`, opciones);
+
+                    // Si el navegador bloquea la ventana, window.open devuelve null
+                    if (ventana === null) {
+                        alert('El navegador ha bloqueado la ventana. Permite las ventanas emergentes.');
+                        return;
+                    }
+
+                    // Si ya estaba abierta con ese nombre, no la guardo dos veces
+                    if (!ventanasAbiertas.includes(ventana)) {
+                        ventanasAbiertas.push(ventana);
+                    }
+
+                    // La pongo delante
+                    ventana.focus();
+                };
+
+                // Cierra todas las ventanas de ayuda que sigan abiertas
+                const cerrarVentanas = () => {
+                    ventanasAbiertas.forEach((ventana) => {
+                        // closed es true si el usuario ya la cerro
+                        if (!ventana.closed) {
+                            ventana.close();
+                        }
+                    });
+
+                    // Vacio el array
+                    ventanasAbiertas.length = 0;
+                };
+
+                // Eventos de los botones
+                document.getElementById('btn-ayuda-usuario').addEventListener('click', () => abrirAyuda('usuario'));
+                document.getElementById('btn-ayuda-apariencia').addEventListener('click', () => abrirAyuda('apariencia'));
+                document.getElementById('btn-cerrar-ventanas').addEventListener('click', cerrarVentanas);
+
+
+                // ===== PASO 3: CAMBIAR LA APARIENCIA =====
+
+                // Campos del formulario de apariencia
+                const campoFondo = document.getElementById('color-fondo');
+                const campoTexto = document.getElementById('color-texto');
+                const campoFuente = document.getElementById('fuente');
+                const campoTamano = document.getElementById('tamano');
+
+                // Configuracion inicial, la misma que hay en :root
+                const configuracionInicial = {
+                    fondo: '#f4f7fb',
+                    texto: '#1f2a37',
+                    fuente: 'Arial, Helvetica, sans-serif',
+                    tamano: '16px'
+                };
+
+                // Lee lo que ha elegido el usuario y lo devuelve en un objeto
+                const leerConfiguracion = () => ({
+                    fondo: campoFondo.value,
+                    texto: campoTexto.value,
+                    fuente: campoFuente.value,
+                    tamano: campoTamano.value
+                });
+
+                // Aplica una configuracion a la pagina y deja el formulario igual
+                const aplicarConfiguracion = (configuracion) => {
+                    // document.documentElement es la etiqueta html, donde esta :root
+                    const raiz = document.documentElement;
+
+                    // Cambio las variables CSS y toda la pagina se actualiza
+                    raiz.style.setProperty('--color-fondo', configuracion.fondo);
+                    raiz.style.setProperty('--color-texto', configuracion.texto);
+                    raiz.style.setProperty('--fuente', configuracion.fuente);
+                    raiz.style.setProperty('--tamano-letra', configuracion.tamano);
+
+                    // Pongo los mismos valores en los campos
+                    campoFondo.value = configuracion.fondo;
+                    campoTexto.value = configuracion.texto;
+                    campoFuente.value = configuracion.fuente;
+                    campoTamano.value = configuracion.tamano;
+                };
+
+                // Cada vez que cambia un campo, aplico lo que hay en el formulario y lo guardo (paso 4)
+                const alCambiarApariencia = () => {
+                    const configuracion = leerConfiguracion();
+                    aplicarConfiguracion(configuracion);
+                    guardarCookie('configuracion', JSON.stringify(configuracion), 30);
+                };
+
+                // input salta mientras mueves el selector de color, change al elegir en un select
+                campoFondo.addEventListener('input', alCambiarApariencia);
+                campoTexto.addEventListener('input', alCambiarApariencia);
+                campoFuente.addEventListener('change', alCambiarApariencia);
+                campoTamano.addEventListener('change', alCambiarApariencia);
+
+                // Restablecer vuelve a la configuracion inicial
+                document.getElementById('btn-restablecer').addEventListener('click', () => {
+                    aplicarConfiguracion(configuracionInicial);
+                    borrarCookie('configuracion');
+                });
+
+
+                // ===== PASO 4: COOKIES =====
+
+                // Guarda una cookie que dura los dias indicados
+                function guardarCookie(nombre, valor, dias) {
+                    // max-age va en segundos
+                    const segundos = dias * 24 * 60 * 60;
+                    // encodeURIComponent evita problemas con espacios, tildes, comas o ;
+                    document.cookie = `${nombre}=${encodeURIComponent(valor)}; max-age=${segundos}; path=/; SameSite=Lax`;
+                }
+
+                // Devuelve el valor de una cookie, o null si no existe
+                function leerCookie(nombre) {
+                    // document.cookie es un texto asi: "usuario=Lidia; configuracion=..."
+                    const cookies = document.cookie.split('; ');
+                    const encontrada = cookies.find((cookie) => cookie.startsWith(`${nombre}=`));
+
+                    if (!encontrada) {
+                        return null;
+                    }
+
+                    // Quito "nombre=" y deshago el encodeURIComponent
+                    return decodeURIComponent(encontrada.substring(nombre.length + 1));
+                }
+
+                // Para borrar una cookie se guarda con max-age=0
+                function borrarCookie(nombre) {
+                    document.cookie = `${nombre}=; max-age=0; path=/; SameSite=Lax`;
+                }
+
+                const campoNombre = document.getElementById('nombre');
+                const errorNombre = document.getElementById('error-nombre');
+                const saludo = document.getElementById('saludo');
+
+                // Solo letras (con tildes y enie) y espacios, de 2 a 30 caracteres
+                const patronNombre = /^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]{2,30}$/;
+
+                // Si vuelve (el nombre venia de la cookie) le digo "de nuevo"
+                const mostrarSaludo = (nombre, vuelve = false) => {
+                    if (!nombre) {
+                        saludo.textContent = 'Hola, visitante';
+                    } else if (vuelve) {
+                        saludo.textContent = `Hola de nuevo, ${nombre}`;
+                    } else {
+                        saludo.textContent = `Hola, ${nombre}`;
+                    }
+                };
+
+                // Guardar el nombre al enviar el formulario
+                document.getElementById('form-usuario').addEventListener('submit', (evento) => {
+                    // Evito que el formulario recargue la pagina
+                    evento.preventDefault();
+
+                    const nombre = campoNombre.value.trim();
+
+                    if (!patronNombre.test(nombre)) {
+                        errorNombre.textContent = 'Escribe un nombre de 2 a 30 letras, sin numeros ni simbolos.';
+                        campoNombre.focus();
+                        return;
+                    }
+
+                    errorNombre.textContent = '';
+                    guardarCookie('usuario', nombre, 30);
+                    mostrarSaludo(nombre);
+                });
+
+                // Olvidarme borra las dos cookies y deja todo como al principio
+                document.getElementById('btn-olvidar').addEventListener('click', () => {
+                    borrarCookie('usuario');
+                    borrarCookie('configuracion');
+                    campoNombre.value = '';
+                    errorNombre.textContent = '';
+                    mostrarSaludo(null);
+                    aplicarConfiguracion(configuracionInicial);
+                });
+
+                // Al cargar la pagina recupero lo que haya en las cookies
+                const recuperarDatos = () => {
+                    const nombreGuardado = leerCookie('usuario');
+                    if (nombreGuardado) {
+                        campoNombre.value = nombreGuardado;
+                        mostrarSaludo(nombreGuardado, true);
+                    }
+
+                    const configuracionGuardada = leerCookie('configuracion');
+                    if (configuracionGuardada) {
+                        try {
+                            // La cookie es texto JSON, la paso a objeto
+                            // Mezclo con la inicial por si falta algun dato
+                            aplicarConfiguracion({ ...configuracionInicial, ...JSON.parse(configuracionGuardada) });
+                        } catch (error) {
+                            // Si la cookie esta estropeada, la borro y sigo con la inicial
+                            console.error('Cookie de configuracion no valida:', error);
+                            borrarCookie('configuracion');
+                        }
+                    }
+                };
+
+                recuperarDatos();
+            }
+        </script>
+
+    </body>
+
+</html>
